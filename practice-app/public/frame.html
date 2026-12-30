@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Embedded form</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <form class="card">
+    <label for="email">Email</label><input id="email" type="text">
+    <button type="submit">Subscribe</button>
+    <p data-testid="frame-result"></p>
+  </form>
+  <script>
+    document.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const value = document.querySelector('#email').value;
+      document.querySelector('[data-testid=frame-result]').textContent = value.includes('@') ? `Subscribed: ${value}` : 'Invalid email';
+    };
+  </script>
+</body>
+</html>

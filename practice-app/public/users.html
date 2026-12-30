@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Users · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1>Users</h1>
+  <p class="error" role="alert" hidden></p>
+  <table><thead><tr><th>Username</th><th>Role</th><th>Locked</th></tr></thead><tbody></tbody></table>
+</main>
+<script src="/common.js"></script>
+<script>
+  initPage().then(async () => {
+    const { ok, data } = await api('/users');
+    if (!ok) {
+      $('table').hidden = true;
+      $('[role=alert]').textContent = 'Access denied: admins only';
+      $('[role=alert]').hidden = false;
+      return;
+    }
+    $('tbody').innerHTML = data.map((u) =>
+      `<tr><td>${escapeHtml(u.username)}</td><td>${u.role}</td><td>${u.locked ? 'Yes' : 'No'}</td></tr>`).join('');
+  });
+</script>
+</body>
+</html>

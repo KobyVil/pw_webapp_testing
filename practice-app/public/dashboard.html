@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dashboard · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1>Dashboard</h1>
+  <p id="loading">Loading statistics…</p>
+  <div class="grid" id="stats" hidden></div>
+</main>
+<script src="/common.js"></script>
+<script>
+  initPage().then(async () => {
+    const { data } = await api('/stats');
+    const cards = [['total', 'Total products', data.total], ['active', 'Active', data.active],
+      ['out-of-stock', 'Out of stock', data.outOfStock], ['value', 'Inventory value', `$${data.value.toLocaleString('en-US')}`]];
+    // Deliberate delay so tests must rely on auto-waiting.
+    setTimeout(() => {
+      $('#stats').innerHTML = cards.map(([id, title, value]) =>
+        `<div class="card" data-testid="stat-${id}"><h2>${title}</h2><p class="big">${value}</p></div>`).join('');
+      $('#stats').hidden = false;
+      $('#loading').hidden = true;
+    }, 800);
+  });
+</script>
+</body>
+</html>

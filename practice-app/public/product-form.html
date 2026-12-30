@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Product · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1 id="title">Add product</h1>
+  <p class="error" role="alert" hidden></p>
+  <form class="card" novalidate>
+    <div class="field"><label for="name">Name</label><input id="name"><p class="error" data-error="name"></p></div>
+    <div class="field"><label for="category">Category</label>
+      <select id="category"><option value="">Select…</option><option>Electronics</option><option>Books</option><option>Home</option><option>Toys</option></select>
+      <p class="error" data-error="category"></p></div>
+    <div class="field"><label for="price">Price</label><input id="price" type="number" step="0.01"><p class="error" data-error="price"></p></div>
+    <div class="field"><label for="stock">Stock</label><input id="stock" type="number"><p class="error" data-error="stock"></p></div>
+    <div class="field"><label><input id="active" type="checkbox" checked> Active</label></div>
+    <div class="row"><button type="submit">Save</button><a href="/products.html">Cancel</a></div>
+  </form>
+</main>
+<script src="/common.js"></script>
+<script>
+  const form = $('form');
+  const id = new URLSearchParams(location.search).get('id');
+  const fields = ['name', 'category', 'price', 'stock'];
+  const fail = (message) => { $('[role=alert]').textContent = message; $('[role=alert]').hidden = false; };
+
+  initPage().then(async (user) => {
+    if (user.role !== 'admin') { form.hidden = true; return fail('You do not have permission to edit products'); }
+    if (!id) return;
+    $('#title').textContent = 'Edit product';
+    const { ok, data } = await api(`/products/${encodeURIComponent(id)}`);
+    if (!ok) { form.hidden = true; return fail(data.error); }
+    fields.forEach((f) => { form.querySelector(`#${f}`).value = data[f]; });
+    $('#active').checked = data.active;
+  });
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const body = Object.fromEntries(fields.map((f) => [f, form.querySelector(`#${f}`).value]));
+    body.active = $('#active').checked;
+    const { ok, data } = await api(id ? `/products/${encodeURIComponent(id)}` : '/products', {
+      method: id ? 'PUT' : 'POST', body: JSON.stringify(body),
+    });
+    document.querySelectorAll('[data-error]').forEach((el) => { el.textContent = data.errors?.[el.dataset.error] || ''; });
+    if (ok) location.href = `/products.html?saved=${id ? 'edit' : 'new'}`;
+    else if (data.error) fail(data.error);
+  };
+</script>
+</body>
+</html>

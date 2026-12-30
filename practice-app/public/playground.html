@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Playground · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1>Playground</h1>
+
+  <section class="card"><h2>Slow loading</h2>
+    <button type="button" id="load">Load data</button> <span data-testid="slow-result"></span></section>
+
+  <section class="card"><h2>Browser dialogs</h2>
+    <div class="row">
+      <button type="button" id="alert">Show alert</button>
+      <button type="button" id="confirm">Show confirm</button>
+      <button type="button" id="prompt">Show prompt</button>
+    </div>
+    <p data-testid="dialog-result"></p></section>
+
+  <section class="card"><h2>File upload</h2>
+    <label for="file">Choose a file</label><input id="file" type="file" multiple>
+    <ul data-testid="file-list"></ul></section>
+
+  <section class="card"><h2>File download</h2>
+    <button type="button" id="download">Export products CSV</button></section>
+
+  <section class="card"><h2>Drag and drop</h2>
+    <div class="row">
+      <div class="zone" data-testid="source"><span class="chip" draggable="true" id="chip">Drag me</span></div>
+      <div class="zone" data-testid="target">Drop here</div>
+    </div></section>
+
+  <section class="card"><h2>Hover, new tab, delayed button</h2>
+    <div class="row"><button type="button" class="secondary hover">Hover me</button><span class="tooltip" role="tooltip">Tooltip text</span></div>
+    <div class="row"><a href="/frame.html" target="_blank">Open in new tab</a></div>
+    <div class="row"><button type="button" id="delayed" disabled>Enabled after 3 seconds</button></div></section>
+
+  <section class="card"><h2>Iframe</h2><iframe src="/frame.html" title="Embedded form"></iframe></section>
+
+  <section class="card"><h2>Shadow DOM</h2><div id="shadow-host"></div></section>
+</main>
+<script src="/common.js"></script>
+<script>
+  initPage();
+  const result = $('[data-testid=dialog-result]');
+
+  $('#load').onclick = async () => {
+    const out = $('[data-testid=slow-result]');
+    out.textContent = 'Loading…';
+    out.textContent = (await api('/slow')).data.message;
+  };
+  $('#alert').onclick = () => { alert('This is an alert'); result.textContent = 'Alert closed'; };
+  $('#confirm').onclick = () => { result.textContent = confirm('Proceed?') ? 'Confirmed' : 'Cancelled'; };
+  $('#prompt').onclick = () => {
+    const name = prompt('What is your name?');
+    result.textContent = name ? `Hello, ${name}` : 'No name given';
+  };
+  $('#file').onchange = (e) => {
+    $('[data-testid=file-list]').innerHTML = [...e.target.files]
+      .map((f) => `<li>${escapeHtml(f.name)} (${f.size} bytes)</li>`).join('');
+  };
+  $('#download').onclick = async () => {
+    const { data } = await api('/products?size=1000');
+    const csv = ['id,name,category,price,stock']
+      .concat(data.items.map((p) => [p.id, `"${p.name.replace(/"/g, '""')}"`, p.category, p.price, p.stock].join(',')))
+      .join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    link.download = 'products.csv';
+    link.click();
+  };
+  $('#chip').ondragstart = (e) => e.dataTransfer.setData('text/plain', 'chip');
+  document.querySelectorAll('.zone').forEach((zone) => {
+    zone.ondragover = (e) => e.preventDefault();
+    zone.ondrop = (e) => { e.preventDefault(); zone.append($('#chip')); };
+  });
+  setTimeout(() => { $('#delayed').disabled = false; }, 3000);
+
+  const root = $('#shadow-host').attachShadow({ mode: 'open' });
+  root.innerHTML = '<button type="button">Shadow button</button> <span></span>';
+  root.querySelector('button').onclick = () => { root.querySelector('span').textContent = 'Clicked inside shadow'; };
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign in · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main class="login">
+  <form class="card" novalidate>
+    <h1>Sign in</h1>
+    <div class="field"><label for="username">Username</label><input id="username" autocomplete="off"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password"></div>
+    <p class="error" role="alert" hidden></p>
+    <button type="submit">Sign in</button>
+  </form>
+  <div class="card">
+    <strong>Test accounts</strong><br>
+    admin / admin123 (full access)<br>
+    viewer / viewer123 (read only)<br>
+    locked / locked123 (rejected)
+  </div>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const error = document.querySelector('[role=alert]');
+  const button = form.querySelector('button');
+  const fail = (message) => { error.textContent = message; error.hidden = false; };
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    error.hidden = true;
+    const username = form.username.value.trim();
+    const password = form.password.value;
+    if (!username || !password) return fail('Username and password are required');
+
+    button.disabled = true;
+    const res = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    button.disabled = false;
+    if (!res.ok) return fail((await res.json()).error);
+    location.href = '/dashboard.html';
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Products · Practice App</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1>Products</h1>
+  <div class="row">
+    <input id="search" type="search" placeholder="Search by name" aria-label="Search">
+    <select id="category" aria-label="Category">
+      <option value="">All categories</option><option>Electronics</option><option>Books</option><option>Home</option><option>Toys</option>
+    </select>
+    <a class="button" id="add" href="/product-form.html" hidden>Add product</a>
+  </div>
+  <table>
+    <thead><tr>
+      <th><button type="button" data-sort="name">Name</button></th><th>Category</th>
+      <th><button type="button" data-sort="price">Price</button></th>
+      <th><button type="button" data-sort="stock">Stock</button></th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="empty" hidden>No products found</p>
+  <div class="row">
+    <button type="button" class="secondary" id="prev">Previous</button>
+    <span data-testid="page-info"></span>
+    <button type="button" class="secondary" id="next">Next</button>
+  </div>
+  <dialog aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Delete product</h2>
+    <p id="dialog-text"></p>
+    <form method="dialog" class="row">
+      <button value="cancel" class="secondary">Cancel</button>
+      <button value="confirm">Delete</button>
+    </form>
+  </dialog>
+</main>
+<script src="/common.js"></script>
+<script>
+  const state = { search: '', category: '', sort: 'id', dir: 'asc', page: 1 };
+  let isAdmin = false;
+  let latest = 0;
+
+  async function load() {
+    const request = ++latest;
+    const { data } = await api(`/products?${new URLSearchParams(state)}`);
+    if (request !== latest) return; // a newer search superseded this one
+    state.page = data.page;
+    $('tbody').innerHTML = data.items.map((p) => `
+      <tr>
+        <td>${escapeHtml(p.name)}</td><td>${p.category}</td><td>$${p.price.toFixed(2)}</td><td>${p.stock}</td>
+        <td>${p.active ? 'Active' : 'Inactive'}</td>
+        <td>${isAdmin ? `<a href="/product-form.html?id=${p.id}">Edit</a>
+          <button type="button" class="secondary" data-delete="${p.id}" data-name="${escapeHtml(p.name)}">Delete</button>` : '—'}</td>
+      </tr>`).join('');
+    $('#empty').hidden = data.total > 0;
+    $('[data-testid=page-info]').textContent = `Page ${data.page} of ${data.pages} · ${data.total} items`;
+    $('#prev').disabled = data.page === 1;
+    $('#next').disabled = data.page === data.pages;
+  }
+
+  let timer;
+  $('#search').oninput = (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { state.search = e.target.value; state.page = 1; load(); }, 300);
+  };
+  $('#category').onchange = (e) => { state.category = e.target.value; state.page = 1; load(); };
+  $('#prev').onclick = () => { state.page--; load(); };
+  $('#next').onclick = () => { state.page++; load(); };
+  document.querySelectorAll('[data-sort]').forEach((button) => {
+    button.onclick = () => {
+      state.dir = state.sort === button.dataset.sort && state.dir === 'asc' ? 'desc' : 'asc';
+      state.sort = button.dataset.sort;
+      document.querySelectorAll('th').forEach((th) => th.removeAttribute('aria-sort'));
+      button.parentElement.setAttribute('aria-sort', state.dir === 'asc' ? 'ascending' : 'descending');
+      load();
+    };
+  });
+  $('tbody').onclick = (e) => {
+    const { delete: id, name } = e.target.dataset;
+    if (!id) return;
+    const dialog = $('dialog');
+    $('#dialog-text').textContent = `Delete "${name}"? This cannot be undone.`;
+    dialog.returnValue = '';
+    dialog.onclose = async () => {
+      if (dialog.returnValue !== 'confirm') return;
+      await api(`/products/${id}`, { method: 'DELETE' });
+      toast('Product deleted');
+      load();
+    };
+    dialog.showModal();
+  };
+
+  initPage().then((user) => {
+    isAdmin = user.role === 'admin';
+    $('#add').hidden = !isAdmin;
+    const saved = new URLSearchParams(location.search).get('saved');
+    if (saved) toast(saved === 'new' ? 'Product added' : 'Product updated');
+    load();
+  });
+</script>
+</body>
+</html>
